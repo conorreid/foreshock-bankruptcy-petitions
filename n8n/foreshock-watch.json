@@ -1,0 +1,137 @@
+{
+  "name": "Foreshock: new business bankruptcy petitions (feed -> filter -> Slack)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://foreshock.feraldaemon.com/cases/feed.xml",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Foreshock Atom feed",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        -340,
+        0
+      ],
+      "notes": "Swap the URL for one state (/cases/state/texas/feed.xml), one court (/cases/court/deb/feed.xml) or one word list (/cases/trade/trucking/feed.xml). The trade lists are made by spelling only: a court feed does not say what a company does."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cond-1",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "LLC",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Keep the ones you care about",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -120,
+        0
+      ],
+      "notes": "Change the word, or add a condition on the title (the debtor as docketed and the chapter) or on the summary (the court and the case number). Facts from the feed entry only: no deadline, no claim about what a company does."
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C00000000",
+          "mode": "id"
+        },
+        "text": "=New business bankruptcy petition: {{ $json.title }}\n{{ $json.link }}",
+        "otherOptions": {}
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        100,
+        0
+      ],
+      "notes": "Connect your own Slack credential and pick a channel. Replace this node with an email, a webhook or a spreadsheet row if you prefer."
+    }
+  ],
+  "connections": {
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Foreshock Atom feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Foreshock Atom feed": {
+      "main": [
+        [
+          {
+            "node": "Keep the ones you care about",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep the ones you care about": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
